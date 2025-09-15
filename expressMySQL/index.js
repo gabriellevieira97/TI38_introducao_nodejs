@@ -1,6 +1,6 @@
 const express = require('express')
 const path = require('path')
-const con = require('./controller/bd')()
+const con = require('./controller/bd')()       // Importa e Executa a função
 const statusCon = con?'Conectado ao banco!':''
 let app = express()
 const PORTA = '3201'
@@ -12,8 +12,68 @@ app.use(express.json())
 app.get('/', (req, res)=>res.sendFile(`${BASEDIR}/index.html`))
 app.get('/cadastrar', (req, res)=>res.sendFile(`${BASEDIR}/cadastrar.html`))
 
+// CRUD
+// C - Inserir registro de aluno
+app.post('/cadastrar', (req, res) => {
+   let dados = req.body      // Recebe os dados inseridos no formulário
+   dados = [dados.nome, parseFloat(dados.nota1), parseFloat(dados.nota2), parseFloat(dados.nota3), parseFloat(dados.nota4)]    // Vetor
+   // String SQL
+   let sql = `                                                                    
+             INSERT INTO alunos (nome, nota1, nota2, nota3, nota4)     
+             VALUES (?, ?, ?, ?, ?); `            
+
+   con.query (sql, dados, (erro, resp) => {    // query = consulta    // Gravar no banco
+      let resposta 
+      if(erro) resposta = {...erro, status:400, message: `Os dados não foram gravados`}
+      else resposta = {...resp, status:201, message: `Gravado com Sucesso!- ${resp.affectedRows} linha(s) afetada(s)`}
+      res.json(resposta) 
+
+   })                
+})
+
+// R - Leitura de dados
+
+ app.get ('/alunos', (req, res) => { 
+     let sql = `SELECT * FROM alunos;`
+     con.query(sql, (err, resp) => {
+     let resposta  
+     if (err) resposta = {...err, status:400}
+     else resposta = {...resp, status:200}
+     res.json(resposta)
+
+     })
+  })
+
+  // U - Atualização
+
+app.patch ('/alunos/:id', (req, res)=> {     // Recebendo ID
+   let dados = req.body          // Recebe os dados inseridos no formulário
+   dados = [dados.nome, parseFloat(dados.nota1), parseFloat(dados.nota2), parseFloat(dados.nota3), parseFloat(dados.nota4)] 
+   let id = parseInt (req.params.id)
+   let sql = `UPDATE express_ti38.alunos SET nome=?, nota1=?, nota2=?, nota3=?, nota4=?   WHERE id = ${id};`
+   con.query(sql, dados,(err, resp)=> {
+   let resposta
+   if (err) resposta = {...err, status:400, message: 'Falha na atualização!'}
+   else resposta = {...resp, status:200, message: `Registro atualizado com sucesso!`}
+   res.json(resposta)
+
+ // D - Deletar registros
+
+ app.delete('/alunos/:id', (req, res) => {
+   let id = parseInt (req.params.id)
+   let sql = `DELETE FROM alunos WHERE id= ${id};`
+   con.query(sql, (err, resp) => {
+   let reposta
+   if (err) resposta = {...err, status:400, message: 'ERRO na exclusão de dados!'}
+   else resposta = {...resp, status:200, message: `Registro excluído com sucesso!`}
+   res.json(resposta)
+
+   })
+  })
+ })
+})
 
 
 app.use((req, res)=>res.sendFile(`${BASEDIR}/404.html`))
 
-app.listen(PORTA,()=>console.log(`Rodando em: http://localhost:${PORTA} \n${statusCon}`))
+app.listen(PORTA,()=>console.log(`Rodando em: http://localhost:${PORTA} \n ${statusCon}`))
